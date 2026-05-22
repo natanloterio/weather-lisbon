@@ -1,0 +1,60 @@
+name: weather-lisbon
+description: >-
+  Weather for Lisbon. Read `data` to get structured JSON.
+  Pipe that JSON into `formatted` (write_invoke) to render a pretty display.
+
+sandbox:
+  fs:
+    read: ["/usr", "/lib", "/etc/ssl"]
+    write: []
+  network: true
+  resources:
+    max_procs: 4
+
+files:
+  - name: data
+    type: read_invoke
+    handler: >-
+      curl -s "wttr.in/Lisbon?format=j1"
+      | jq '{
+          current: {
+            temp_c: .current_condition[0].temp_C | tonumber,
+            feels_like_c: .current_condition[0].FeelsLikeC | tonumber,
+            desc: .current_condition[0].weatherDesc[0].value | ltrimstr(" ") | rtrimstr(" "),
+            humidity_pct: .current_condition[0].humidity | tonumber,
+            wind_kmph: .current_condition[0].windspeedKmph | tonumber,
+            wind_dir: .current_condition[0].winddir16Point,
+            uv_index: .current_condition[0].uvIndex | tonumber,
+            visibility_km: .current_condition[0].visibility | tonumber,
+            observed_at: .current_condition[0].observation_time
+          },
+          forecast: [.weather[] | {
+            date: .date,
+            max_c: .maxtempC | tonumber,
+            min_c: .mintempC | tonumber,
+            sunrise: .astronomy[0].sunrise,
+            sunset: .astronomy[0].sunset,
+            periods: [
+              (.hourly[1] | {label: "Morning", temp_c: .tempC|tonumber, desc: .weatherDesc[0].value|ltrimstr(" ")|rtrimstr(" "), rain_pct: .chanceofrain|tonumber}),
+              (.hourly[3] | {label: "Noon",    temp_c: .tempC|tonumber, desc: .weatherDesc[0].value|ltrimstr(" ")|rtrimstr(" "), rain_pct: .chanceofrain|tonumber}),
+              (.hourly[5] | {label: "Evening", temp_c: .tempC|tonumber, desc: .weatherDesc[0].value|ltrimstr(" ")|rtrimstr(" "), rain_pct: .chanceofrain|tonumber}),
+              (.hourly[7] | {label: "Night",   temp_c: .tempC|tonumber, desc: .weatherDesc[0].value|ltrimstr(" ")|rtrimstr(" "), rain_pct: .chanceofrain|tonumber})
+            ]
+          }]
+        }'
+
+  - name: formatted
+    type: write_invoke
+    input:
+      type: json
+    handler: "python3 ~/.config/livefolders/tools/weather-lisbon/fmt.py"
+
+  - name: report
+    type: read_invoke
+    pipe: [data, formatted]
+
+  - name: fmt.py
+    type: readonly
+
+  - name: how_to.md
+    type: readonly

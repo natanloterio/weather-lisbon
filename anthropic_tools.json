@@ -1,0 +1,35 @@
+[
+  {
+    "description": "",
+    "input_schema": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+    },
+    "name": "weather-lisbon__data"
+  },
+  {
+    "description": "",
+    "input_schema": {
+      "properties": {
+        "input": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "type": "object"
+    },
+    "name": "weather-lisbon__formatted"
+  },
+  {
+    "description": "",
+    "input_schema": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+    },
+    "name": "weather-lisbon__report"
+  }
+]
